@@ -1,8 +1,8 @@
-"""
-Автоматизированные тесты бизнес-логики.
-"""
+
+"""Автоматизированные тесты бизнес-логики."""
 
 import os
+import gc
 import tempfile
 import pytest
 
@@ -15,10 +15,17 @@ def service():
     """Сервис с временной базой данных."""
     fd, path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
+
     db = Database(path)
     svc = ScheduleService(db)
-    yield svc
-    os.unlink(path)
+
+    try:
+        yield svc
+    finally:
+        del svc
+        del db
+        gc.collect()
+        os.unlink(path)
 
 
 def test_create_group_success(service):
